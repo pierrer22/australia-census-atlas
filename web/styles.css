@@ -15,6 +15,7 @@
   --tooltip-bg: #0f1c18;
   --tooltip-fg: #ffffff;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-num: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -1097,9 +1098,11 @@ select:focus-visible {
 }
 
 .fuel-price-lbl {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
   font-weight: 700;
+  letter-spacing: -0.01em;
   fill: var(--ink);
   stroke: var(--surface);
   stroke-width: 2.5px;
@@ -1133,6 +1136,8 @@ select:focus-visible {
 }
 
 .fuel-stat-box .v {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
   font-weight: 700;
   margin-top: 1px;

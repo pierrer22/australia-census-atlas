@@ -247,11 +247,34 @@ function tryPlacePillBox(pt, placed, halfW, halfH) {
   return true;
 }
 
+function parseCssRgb(col) {
+  const s = String(col || "").trim();
+  const rgbMatch = s.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (rgbMatch) return [+rgbMatch[1], +rgbMatch[2], +rgbMatch[3]];
+  const hexMatch = s.match(/^#([0-9a-f]{6})$/i);
+  if (hexMatch) {
+    const n = parseInt(hexMatch[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  return [21, 128, 61];
+}
+
+function isLightPillColor(col) {
+  const [r, g, b] = parseCssRgb(col).map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance > 0.22;
+}
+
 function addPillMarker(station, idStr, label, col, zIndex, isBest, active, popupHtml, brandHtml = "") {
   const el = document.createElement("div");
-  el.className = `price-pill${isBest ? " cheapest" : ""}${active ? " active" : ""}`;
+  const lightBg = isLightPillColor(col);
+  el.className = `price-pill${isBest ? " cheapest" : ""}${active ? " active" : ""}${lightBg ? " pill-light" : " pill-dark"}`;
   el.style.background = col;
   el.style.setProperty("--pill-c", col);
+  el.style.setProperty("--pill-fg", lightBg ? "#0f1c18" : "#ffffff");
   el.style.zIndex = String(zIndex);
   if (brandHtml) {
     el.innerHTML = `${brandHtml}<span class="pill-txt">${escapeHtml(label)}</span>`;
