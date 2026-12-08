@@ -29,7 +29,7 @@ jobs:
           QLD_FUEL_TOKEN: ${{ secrets.QLD_FUEL_TOKEN }}
           VIC_FUEL_CONSUMER_ID: ${{ secrets.VIC_FUEL_CONSUMER_ID }}
           SA_FUEL_TOKEN: ${{ secrets.SA_FUEL_TOKEN }}
-        run: python3 scripts/fetch_nsw_fuel.py
+        run: python3 scripts/fetch_au_fuel.py
       - name: Refresh Australia EV fast chargers
         run: python3 scripts/fetch_ev_chargers.py
       - name: Validate JS & datasets
@@ -42,7 +42,7 @@ jobs:
           tmpdir=$(mktemp -d)
           mkdir -p "$tmpdir/web/data"
           cp web/data/recent_incidents.json \
-             web/data/nsw_fuel_prices.json \
+             web/data/au_fuel_prices.json \
              web/data/au_ev_chargers.json \
              "$tmpdir/web/data/"
           cd "$tmpdir"

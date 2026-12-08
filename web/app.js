@@ -37,7 +37,7 @@ const METRIC_GROUPS = [
   { key: "housing", label: "Housing & Income" },
   { key: "people", label: "Demographics" },
   { key: "politics", label: "Elections & Crime" },
-  { key: "fuel", label: "NSW Fuel" },
+  { key: "fuel", label: "Fuel Prices" },
   { key: "ev", label: "EV Fast Charging" },
 ];
 
@@ -252,7 +252,7 @@ const FUEL_METRICS = [
   scale: "fuel",
   allowedLayers: ["sa2", "lga"],
   invertRank: true,
-  note: "Shaded by cheapest FuelCheck station in each NSW Suburb (SA2) or LGA, with cheapest zone price labels and station pins.",
+  note: "Shaded by cheapest fuel station in each Suburb (SA2) or LGA across covered Australian states/territories, with cheapest zone price labels and station pins.",
 }));
 
 function isFuelMetric(m = state.metric) {
@@ -726,7 +726,6 @@ function buildLayerSwitch() {
 }
 
 async function selectMetric(m) {
-  const wasFuel = isFuelMetric(state.metric);
   state.metric = m;
   state.activeGroup = m.group;
 
@@ -743,38 +742,14 @@ async function selectMetric(m) {
       await setIncidentsEnabled(false, { skipSync: true });
     }
     if (!state.fuelData) {
-      showLoading("Loading NSW FuelCheck…");
+      showLoading("Loading Australian fuel prices…");
       try {
         await loadFuelData();
       } finally {
         hideLoading();
       }
     }
-    if (!wasFuel) {
-      if (state.layerKey !== "sa2") {
-        await switchLayer("sa2");
-      } else {
-        attachFuelToLayer(state.layerKey);
-        buildMetricGroups();
-        buildMetricTabs();
-        renderChoropleth();
-        renderFuelPins();
-      }
-      const sydney = CITIES.find((c) => c.name === "Sydney");
-      if (sydney) {
-        state.activeCity = sydney.name;
-        state.activeState = null;
-        state.selectedCode = null;
-        clearActiveQld();
-        document.querySelectorAll(".quick-bars .city-btn").forEach((b) => {
-          b.classList.toggle("active", b.textContent === sydney.name);
-        });
-        updateSelectionHighlight();
-        zoomToCity(sydney);
-      }
-      renderDossier();
-      syncHash();
-    } else if (!metricSupportsLayer(m, state.layerKey)) {
+    if (!metricSupportsLayer(m, state.layerKey)) {
       await switchLayer(defaultLayerForMetric(m) || "sa2");
     } else {
       attachFuelToLayer(state.layerKey);
@@ -1955,7 +1930,7 @@ function renderDossier() {
     document.getElementById("hero-kpi-value").textContent = p[m.key] != null ? m.format(p[m.key]) : "N/A";
   } else if (isFuelMetric(m)) {
     const fStats = state.fuelData?.stats?.[m.fuelType];
-    document.getElementById("hero-kpi-value").textContent = fStats ? `med ${m.format(fStats.median)}` : "NSW FuelCheck";
+    document.getElementById("hero-kpi-value").textContent = fStats ? `med ${m.format(fStats.median)}` : "AU Fuel Prices";
   } else if (isEvMetric(m)) {
     const eStats = state.evData?.stats;
     if (!eStats) {
@@ -3183,14 +3158,14 @@ function attachFuelToLayer(layerKey) {
 async function loadFuelData() {
   if (state.fuelData) return state.fuelData;
   try {
-    const data = await d3.json(`data/nsw_fuel_prices.json?v=${DATA_VERSION}`);
+    const data = await d3.json(`data/au_fuel_prices.json?v=${DATA_VERSION}`);
     computeCompositeFuelStats(data);
     state.fuelData = data;
     reprojectFuel();
     attachFuelToLayer("lga");
     attachFuelToLayer("sa2");
   } catch (err) {
-    console.warn("Failed to load nsw_fuel_prices.json:", err);
+    console.warn("Failed to load au_fuel_prices.json:", err);
   }
   return state.fuelData;
 }
@@ -3298,7 +3273,7 @@ function handleFuelHover(event, d) {
   const isComposite = (getFuelMetric(ft)?.fuelTypes?.length || 1) > 1;
   const fuelSuffix = isComposite && entry ? ` (${entry.fuelType})` : "";
   const diff = st && price != null ? price - st.median : null;
-  const diffStr = diff != null ? ` (${diff > 0 ? "+" : ""}${diff.toFixed(1)}¢ vs NSW med)` : "";
+  const diffStr = diff != null ? ` (${diff > 0 ? "+" : ""}${diff.toFixed(1)}¢ vs AU med)` : "";
   const allRows = Object.entries(d.p || {})
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([k, v]) => `<tr><td>${escapeHtml(FUEL_LABELS[k] || k)}</td><td>${v.toFixed(1)}¢</td></tr>`)
@@ -3306,7 +3281,7 @@ function handleFuelHover(event, d) {
 
   tip.innerHTML = `
     <div class="tooltip-title">${escapeHtml(d.name)}</div>
-    <div class="tooltip-meta">${escapeHtml(d.brand || "Fuel")} · ${escapeHtml(d.lga_name || "NSW")}</div>
+    <div class="tooltip-meta">${escapeHtml(d.brand || "Fuel")} · ${escapeHtml(d.lga_name || "Australia")}</div>
     <div class="tooltip-val" style="color:${fuelColor(price, st)}">${price != null ? price.toFixed(1) + "¢/L" + escapeHtml(fuelSuffix) : "N/A"} <span style="opacity:0.8;font-weight:400">${escapeHtml(diffStr)}</span></div>
     <div class="tooltip-details">
       <div style="opacity:0.8;margin-bottom:3px">${escapeHtml(d.addr)}</div>
@@ -3339,7 +3314,7 @@ function renderFuelDetailCard(station) {
         <button id="clear-fuel-detail" class="inc-detail-close" type="button" aria-label="Close station detail">×</button>
       </div>
       <div class="inc-item-top">
-        <span>${escapeHtml(station.brand || "Fuel")} · ${escapeHtml(station.lga_name || "NSW")}</span>
+        <span>${escapeHtml(station.brand || "Fuel")} · ${escapeHtml(station.lga_name || "Australia")}</span>
         <span class="mono">${escapeHtml(station.upd || "")}</span>
       </div>
       <p class="inc-detail-summary">${escapeHtml(station.addr)}</p>
@@ -3364,11 +3339,11 @@ function renderFuelPanel(feat, p) {
   const ft = state.fuelType;
   const ftLabel = FUEL_LABELS[ft] || ft;
   const isComposite = (getFuelMetric(ft)?.fuelTypes?.length || 1) > 1;
-  titleEl.textContent = `NSW Fuel · ${ftLabel}`;
+  titleEl.textContent = `Fuel Prices · ${ftLabel}`;
 
   if (!state.fuelData?.stations) {
     badgeEl.textContent = "Loading…";
-    summaryEl.innerHTML = `<div class="inc-note">Loading NSW FuelCheck station prices…</div>`;
+    summaryEl.innerHTML = `<div class="inc-note">Loading Australian fuel station prices…</div>`;
     listEl.innerHTML = "";
     return;
   }
@@ -3392,12 +3367,12 @@ function renderFuelPanel(feat, p) {
     TAS: "Tasmania",
     NT: "Northern Territory",
   };
-  const activeStateCodes = state.fuelData?.states?.length ? state.fuelData.states : ["NSW", "ACT", "TAS", "WA"];
+  const activeStateCodes = state.fuelData?.states?.length ? state.fuelData.states : ["NSW", "ACT", "VIC", "QLD", "WA", "TAS"];
   const fuelStates = activeStateCodes.map((s) => STATE_CODE_NAMES[s]).filter(Boolean);
   const formattedStates =
     activeStateCodes.length > 1
       ? `${activeStateCodes.slice(0, -1).join(", ")} &amp; ${activeStateCodes[activeStateCodes.length - 1]}`
-      : activeStateCodes[0] || "NSW";
+      : activeStateCodes[0] || "Australia";
   const isFuelScoped = (state.layerKey === "lga" || state.layerKey === "sa2") && feat && fuelStates.includes(p.ste_name);
   const scopeLabel = state.layerKey === "sa2" ? "suburb" : "LGA";
 
@@ -3450,7 +3425,7 @@ function renderFuelPanel(feat, p) {
         return `
           <button type="button" class="inc-item${s.code === state.selectedFuelCode ? " active" : ""}" data-fuel-code="${escapeHtml(s.code)}">
             <div class="inc-item-top">
-              <span class="inc-item-left"><span class="inc-chip-dot" style="background:${col}"></span>${escapeHtml(s.brand || "Fuel")} · ${escapeHtml(s.lga_name || "NSW")}</span>
+              <span class="inc-item-left"><span class="inc-chip-dot" style="background:${col}"></span>${escapeHtml(s.brand || "Fuel")} · ${escapeHtml(s.lga_name || "Australia")}</span>
               <span class="mono" style="color:${col}"><strong>${entry.price.toFixed(1)}¢${escapeHtml(fuelTag)}</strong></span>
             </div>
             <div class="inc-item-title">${escapeHtml(s.name)}</div>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch NSW FuelCheck v2 prices & station locations into compact web/data/nsw_fuel_prices.json."""
+"""Fetch Australian fuel prices & station locations into compact web/data/au_fuel_prices.json."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ BASE = Path(__file__).resolve().parent.parent
 WEB_DATA = BASE / "web" / "data"
 LGA_GEO = WEB_DATA / "lga_census_2021.geojson"
 SA2_GEO = WEB_DATA / "sa2_census_2021.geojson"
-OUT_PATH = WEB_DATA / "nsw_fuel_prices.json"
+OUT_PATH = WEB_DATA / "au_fuel_prices.json"
 ENV_PATH = BASE / ".env"
 
 TOKEN_URL = "https://api.onegov.nsw.gov.au/oauth/client_credential/accesstoken?grant_type=client_credentials"

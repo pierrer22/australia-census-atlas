@@ -525,7 +525,7 @@ function buildCityJumps() {
     btn.addEventListener("click", async () => {
       state.activeCity = c.name;
       wrap.querySelectorAll(".city-btn").forEach((b) => b.classList.toggle("active", b.textContent === c.name));
-      const activeFuelStates = state.fuelData?.states?.length ? state.fuelData.states : ["NSW", "ACT", "TAS", "WA"];
+      const activeFuelStates = state.fuelData?.states?.length ? state.fuelData.states : ["NSW", "ACT", "VIC", "QLD", "WA", "TAS"];
       if (state.mode === "fuel" && !activeFuelStates.includes(c.state)) {
         await setMode("ev");
       }
@@ -587,9 +587,9 @@ async function setMode(nextMode) {
 
 function updateSubtitle() {
   const el = document.getElementById("fuel-subtitle");
-  const states = state.fuelData?.states?.length ? state.fuelData.states : ["NSW", "ACT", "TAS", "WA"];
+  const states = state.fuelData?.states?.length ? state.fuelData.states : ["NSW", "ACT", "VIC", "QLD", "WA", "TAS"];
   const fuelBtn = document.querySelector('#mode-switch .mode-btn[data-mode="fuel"]');
-  if (fuelBtn) fuelBtn.textContent = `Fuel (${states.join("/")})`;
+  if (fuelBtn) fuelBtn.textContent = "Fuel Prices";
   if (state.mode === "fuel") {
     const d = state.fuelData;
     el.textContent = d
@@ -669,7 +669,7 @@ function fuelPopupHtml(s) {
   return `
     <div class="popup-box">
       <div class="popup-title">${escapeHtml(s.name)}</div>
-      <div class="popup-meta"><span class="brand-inline">${fuelBrandBadgeSvg(s.brand, s.name)}<span>${escapeHtml(s.brand || "Fuel")} · ${escapeHtml(s.sa2_name || s.lga_name || "NSW")}${escapeHtml(distStr)}</span></span></div>
+      <div class="popup-meta"><span class="brand-inline">${fuelBrandBadgeSvg(s.brand, s.name)}<span>${escapeHtml(s.brand || "Fuel")} · ${escapeHtml(s.sa2_name || s.lga_name || "Australia")}${escapeHtml(distStr)}</span></span></div>
       <div class="popup-addr">${escapeHtml(s.addr)}</div>
       ${rows ? `<table class="popup-table"><thead><tr><th>Fuel</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
       <div class="popup-actions">
@@ -764,7 +764,8 @@ function renderFuelView(bounds, zoom) {
 
   if (!inView.length) {
     kpiEl.innerHTML = "";
-    listEl.innerHTML = `<div style="font-size:0.76rem;color:var(--muted);padding:8px">Pan to NSW, TAS, or WA (Sydney / Perth / Hobart) above.</div>`;
+    const states = state.fuelData?.states?.length ? state.fuelData.states : ["NSW", "ACT", "VIC", "QLD", "WA", "TAS"];
+    listEl.innerHTML = `<div style="font-size:0.76rem;color:var(--muted);padding:8px">Pan to a covered state (${states.join("/")}) or pick a city above.</div>`;
     renderLegend(null);
     return;
   }
@@ -893,7 +894,7 @@ function renderFuelView(bounds, zoom) {
       return `
         <button type="button" class="station-card${item.s.code === state.selectedId ? " active" : ""}" data-id="${escapeHtml(item.s.code)}">
           <div class="card-top">
-            <span class="brand-inline">${fuelBrandBadgeSvg(item.s.brand, item.s.name)}<span>${escapeHtml(item.s.brand || "Fuel")} · ${escapeHtml(item.s.lga_name || "NSW")}</span></span>
+            <span class="brand-inline">${fuelBrandBadgeSvg(item.s.brand, item.s.name)}<span>${escapeHtml(item.s.brand || "Fuel")} · ${escapeHtml(item.s.lga_name || "Australia")}</span></span>
             <span class="card-price" style="color:${col}">${item.price.toFixed(1)}¢${escapeHtml(tag)}</span>
           </div>
           <div class="card-title">${escapeHtml(item.s.name)}</div>
@@ -1203,7 +1204,7 @@ function locateUser() {
 
 async function loadFuelData() {
   if (state.fuelData) return state.fuelData;
-  const data = await fetch("data/nsw_fuel_prices.json").then((r) => r.json());
+  const data = await fetch("data/au_fuel_prices.json").then((r) => r.json());
   computeCompositeFuelStats(data);
   state.fuelData = data;
   updateDistances();

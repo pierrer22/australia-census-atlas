@@ -180,40 +180,40 @@ def main() -> int:
             errors.append(f"recent_incidents.json invalid category on {pin.get('id')}: {pin.get('cat')}")
             break
 
-    # Regression guard: Fuel prices (NSW/ACT/TAS/WA + optional QLD/VIC/SA)
-    fuel_data = load_json(WEB_DATA / "nsw_fuel_prices.json")
+    # Regression guard: Australian fuel prices (NSW/ACT/TAS/WA baseline + QLD/VIC/SA)
+    fuel_data = load_json(WEB_DATA / "au_fuel_prices.json")
     fuel_stations = fuel_data.get("stations", [])
     fuel_stats = fuel_data.get("stats", {})
     fuel_states = fuel_data.get("states")
     if not isinstance(fuel_states, list) or not {"NSW", "ACT", "TAS", "WA"}.issubset(set(fuel_states)):
-        errors.append(f"nsw_fuel_prices.json missing required states list (got {fuel_states})")
+        errors.append(f"au_fuel_prices.json missing required states list (got {fuel_states})")
     if len(fuel_stations) < 1500:
-        errors.append(f"nsw_fuel_prices.json only has {len(fuel_stations)} stations (< 1500)")
+        errors.append(f"au_fuel_prices.json only has {len(fuel_stations)} stations (< 1500)")
     act_count = sum(1 for st in fuel_stations if str(st.get("lga_code", "")).startswith("8"))
     tas_count = sum(1 for st in fuel_stations if st.get("lat", 0) < -39.0)
     wa_count = sum(1 for st in fuel_stations if st.get("lon", 0) < 130.0)
     if act_count < 40:
-        errors.append(f"nsw_fuel_prices.json only has {act_count} ACT stations (< 40)")
+        errors.append(f"au_fuel_prices.json only has {act_count} ACT stations (< 40)")
     if tas_count < 100:
-        errors.append(f"nsw_fuel_prices.json only has {tas_count} TAS stations (< 100)")
+        errors.append(f"au_fuel_prices.json only has {tas_count} TAS stations (< 100)")
     if wa_count < 500:
-        errors.append(f"nsw_fuel_prices.json only has {wa_count} WA stations (< 500)")
+        errors.append(f"au_fuel_prices.json only has {wa_count} WA stations (< 500)")
     if "E10" not in fuel_stats or "U91" not in fuel_stats:
-        errors.append("nsw_fuel_prices.json stats missing E10 or U91")
+        errors.append("au_fuel_prices.json stats missing E10 or U91")
     for st in fuel_stations:
         lon, lat = st.get("lon", 0), st.get("lat", 0)
         if not (112.0 <= lon <= 155.0 and -44.0 <= lat <= -9.0):
-            errors.append(f"nsw_fuel_prices.json out-of-bounds coord on {st.get('code')}: ({lon}, {lat})")
+            errors.append(f"au_fuel_prices.json out-of-bounds coord on {st.get('code')}: ({lon}, {lat})")
             break
         if not st.get("lga_code"):
-            errors.append(f"nsw_fuel_prices.json missing lga_code on {st.get('code')}")
+            errors.append(f"au_fuel_prices.json missing lga_code on {st.get('code')}")
             break
         if not st.get("sa2_code"):
-            errors.append(f"nsw_fuel_prices.json missing sa2_code on {st.get('code')}")
+            errors.append(f"au_fuel_prices.json missing sa2_code on {st.get('code')}")
             break
         prices = st.get("p") or {}
         if not prices or any(not (50.0 <= float(v) <= 600.0) for v in prices.values()):
-            errors.append(f"nsw_fuel_prices.json invalid prices on {st.get('code')}: {prices}")
+            errors.append(f"au_fuel_prices.json invalid prices on {st.get('code')}: {prices}")
             break
 
     # Regression guard: Australia EV fast chargers

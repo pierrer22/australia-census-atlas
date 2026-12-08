@@ -23,10 +23,9 @@ jobs:
       - name: Overlay latest scheduled API data (if available)
         run: |
           if git fetch --depth=1 origin live-data 2>/dev/null; then
-            git checkout FETCH_HEAD -- \
-              web/data/recent_incidents.json \
-              web/data/nsw_fuel_prices.json \
-              web/data/au_ev_chargers.json
+            for f in web/data/recent_incidents.json web/data/au_fuel_prices.json web/data/au_ev_chargers.json; do
+              git checkout FETCH_HEAD -- "$f" 2>/dev/null || true
+            done
             echo "Overlaid latest live-data snapshot."
           else
             echo "No live-data branch yet; using committed snapshots."
