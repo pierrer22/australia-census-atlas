@@ -8,6 +8,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import urllib.request
 import uuid
 import xml.etree.ElementTree as ET
@@ -98,6 +99,11 @@ def load_env() -> dict[str, str]:
         if val:
             env[k] = val
     return env
+
+
+def clean_brand(raw: str) -> str:
+    """Strip trailing 'logo' artifacts from provider brand strings."""
+    return re.sub(r"\s+logo$", "", str(raw or "").strip(), flags=re.IGNORECASE).strip()
 
 
 def normalize_fuel_type(raw: str) -> str | None:
@@ -196,7 +202,7 @@ def fetch_wa_fuelwatch(wa_lga_idx: list[dict], wa_sa2_idx: list[dict]) -> list[d
             key = (lon_r, lat_r, name)
             entry = grouped.get(key)
             if entry is None:
-                brand = (item.findtext("brand") or "").strip()
+                brand = clean_brand(item.findtext("brand") or "")
                 address = (item.findtext("address") or "").strip()
                 loc = (item.findtext("location") or "").strip()
                 upd = (item.findtext("date") or "").strip()[:10]
@@ -336,7 +342,7 @@ def fetch_fpp_direct(
             sa2_code, sa2_name = find_lga(lon_r, lat_r, sa2_idx, ste_name=ste_name)
 
             bid = s.get("B") if s.get("B") is not None else s.get("BrandId")
-            brand = brand_id_map.get(int(bid), "") if bid is not None else str(s.get("Brand") or "").strip()
+            brand = clean_brand(brand_id_map.get(int(bid), "") if bid is not None else str(s.get("Brand") or ""))
             name = str(s.get("N") if s.get("N") is not None else s.get("Name") or "").strip()
             addr_raw = str(s.get("A") if s.get("A") is not None else s.get("Address") or "").strip()
             postcode = str(s.get("P") if s.get("P") is not None else s.get("Postcode") or "").strip()
@@ -430,9 +436,9 @@ def fetch_vic_servo_saver(consumer_id: str, lga_idx: list[dict], sa2_idx: list[d
             sa2_code, sa2_name = find_lga(lon_r, lat_r, sa2_idx, ste_name="Victoria")
 
             bid = str(st.get("brandId") or "").strip()
-            brand = (
+            brand = clean_brand(
                 brand_id_map.get(bid)
-                or str(st.get("brand") or st.get("brandName") or "").strip()
+                or str(st.get("brand") or st.get("brandName") or "")
             )
             name = str(st.get("name") or "").strip()
             addr = str(st.get("address") or "").strip()
@@ -538,7 +544,7 @@ def main() -> int:
 
         stations_out.append({
             "code": scode,
-            "brand": str(st.get("brand") or "").strip(),
+            "brand": clean_brand(st.get("brand") or ""),
             "name": str(st.get("name") or "").strip(),
             "addr": str(st.get("address") or "").strip(),
             "lon": lon_r,

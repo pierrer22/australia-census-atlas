@@ -184,24 +184,28 @@ const INDEPENDENT_NAME_RULES = [
   [/jack\s*&\s*co\s+lane\s+cove/i, "Caltex", "icons/caltex.png"],
 ];
 
+function cleanBrand(raw) {
+  return String(raw || "").replace(/\s+logo$/i, "").trim();
+}
+
 function fuelBrandBadgeSvg(brand, name = "") {
-  const raw = String(brand || "").trim();
+  const raw = cleanBrand(brand);
   const b = raw.toLowerCase();
 
   for (const [needle, src] of BRAND_ICON_RULES) {
     if (b.includes(needle)) {
-      return `<span class="pill-brand" title="${escapeHtml(raw)}"><img src="${src}" alt="" loading="lazy" /></span>`;
+      return `<span class="pill-brand" title="${escapeHtml(raw)}"><img src="${src}" alt="" /></span>`;
     }
   }
   if (b === "ap" || b === "ap petroleum") {
-    return `<span class="pill-brand" title="${escapeHtml(raw)}"><img src="icons/ap.png" alt="" loading="lazy" /></span>`;
+    return `<span class="pill-brand" title="${escapeHtml(raw)}"><img src="icons/ap.png" alt="" /></span>`;
   }
 
   if (!b || b === "independent") {
     const stName = String(name || "");
     for (const [re, label, src] of INDEPENDENT_NAME_RULES) {
       if (re.test(stName)) {
-        return `<span class="pill-brand" title="${label}"><img src="${src}" alt="" loading="lazy" /></span>`;
+        return `<span class="pill-brand" title="${label}"><img src="${src}" alt="" /></span>`;
       }
     }
   }
@@ -669,7 +673,7 @@ function fuelPopupHtml(s) {
   return `
     <div class="popup-box">
       <div class="popup-title">${escapeHtml(s.name)}</div>
-      <div class="popup-meta"><span class="brand-inline">${fuelBrandBadgeSvg(s.brand, s.name)}<span>${escapeHtml(s.brand || "Fuel")} · ${escapeHtml(s.sa2_name || s.lga_name || "Australia")}${escapeHtml(distStr)}</span></span></div>
+      <div class="popup-meta"><span class="brand-inline">${fuelBrandBadgeSvg(s.brand, s.name)}<span>${escapeHtml(cleanBrand(s.brand) || "Fuel")} · ${escapeHtml(s.sa2_name || s.lga_name || "Australia")}${escapeHtml(distStr)}</span></span></div>
       <div class="popup-addr">${escapeHtml(s.addr)}</div>
       ${rows ? `<table class="popup-table"><thead><tr><th>Fuel</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
       <div class="popup-actions">
@@ -774,17 +778,18 @@ function renderFuelView(bounds, zoom) {
   let cheapestIdx = toPlot.findIndex((item) => isFullyInView(item.s.lat, item.s.lon));
   if (cheapestIdx < 0) cheapestIdx = 0;
 
+  const trueLo = inView[0].price;
   const lo = toPlot[cheapestIdx].price;
   const mid = inView[Math.floor(inView.length / 2)].price;
   const hiMax = inView[inView.length - 1].price;
   const p90 = inView[Math.min(inView.length - 1, Math.floor((inView.length - 1) * 0.9))].price;
-  const hi = p90 > inView[0].price ? p90 : hiMax;
-  const hasViewRange = inView.length >= 2 && hi > inView[0].price;
-  const colorStats = hasViewRange ? { min: inView[0].price, median: mid, p90: hi, max: hiMax } : stStats;
+  const hi = p90 > trueLo ? p90 : hiMax;
+  const hasViewRange = inView.length >= 2 && hi > trueLo;
+  const colorStats = hasViewRange ? { min: trueLo, median: mid, p90: hi, max: hiMax } : stStats;
   renderLegend(hasViewRange ? colorStats : null);
 
   kpiEl.innerHTML = `
-    <div class="kpi-box"><div class="k">Cheapest</div><div class="v mono" style="color:#15803d">${lo.toFixed(1)}¢</div></div>
+    <div class="kpi-box"><div class="k">Cheapest</div><div class="v mono" style="color:#15803d">${trueLo.toFixed(1)}¢</div></div>
     <div class="kpi-box"><div class="k">Median</div><div class="v mono">${mid.toFixed(1)}¢</div></div>
     <div class="kpi-box"><div class="k">Highest</div><div class="v mono" style="color:#dc2626">${hiMax.toFixed(1)}¢</div></div>
   `;
@@ -819,7 +824,7 @@ function renderFuelView(bounds, zoom) {
       item.s.code,
       `${isCheapest ? "★ " : ""}${item.price.toFixed(1)}`,
       col,
-      isCheapest ? 2500 : 2000,
+      isCheapest ? 600 : 500,
       isCheapest,
       active,
       fuelPopupHtml(item.s),
@@ -841,7 +846,7 @@ function renderFuelView(bounds, zoom) {
         item.s.code,
         `★ ${item.price.toFixed(1)}`,
         col,
-        2500,
+        600,
         true,
         false,
         fuelPopupHtml(item.s),
@@ -862,7 +867,7 @@ function renderFuelView(bounds, zoom) {
         item.s.code,
         `${item.price.toFixed(1)}`,
         col,
-        1000 - i,
+        Math.max(10, 400 - i),
         false,
         false,
         fuelPopupHtml(item.s),
@@ -894,7 +899,7 @@ function renderFuelView(bounds, zoom) {
       return `
         <button type="button" class="station-card${item.s.code === state.selectedId ? " active" : ""}" data-id="${escapeHtml(item.s.code)}">
           <div class="card-top">
-            <span class="brand-inline">${fuelBrandBadgeSvg(item.s.brand, item.s.name)}<span>${escapeHtml(item.s.brand || "Fuel")} · ${escapeHtml(item.s.lga_name || "Australia")}</span></span>
+            <span class="brand-inline">${fuelBrandBadgeSvg(item.s.brand, item.s.name)}<span>${escapeHtml(cleanBrand(item.s.brand) || "Fuel")} · ${escapeHtml(item.s.lga_name || "Australia")}</span></span>
             <span class="card-price" style="color:${col}">${item.price.toFixed(1)}¢${escapeHtml(tag)}</span>
           </div>
           <div class="card-title">${escapeHtml(item.s.name)}</div>
@@ -1015,7 +1020,7 @@ function renderEvView(bounds, zoom) {
       idStr,
       `${isBest ? "★ " : ""}${evLabelFor(item)}`,
       col,
-      isBest ? 2500 : 2000,
+      isBest ? 600 : 500,
       isBest,
       active,
       evPopupHtml(item.s)
@@ -1032,7 +1037,7 @@ function renderEvView(bounds, zoom) {
     if (tryPlacePillBox(pt, placed, halfW, halfH)) {
       priorityPlaced.add(idx);
       priorityIdxs.push(idx);
-      addPillMarker(item.s, idStr, `★ ${evLabelFor(item)}`, col, 2500, true, false, evPopupHtml(item.s));
+      addPillMarker(item.s, idStr, `★ ${evLabelFor(item)}`, col, 600, true, false, evPopupHtml(item.s));
     }
   }
 
@@ -1044,7 +1049,7 @@ function renderEvView(bounds, zoom) {
     const col = evColorFor(item);
     stationById.set(idStr, item.s);
     if (pillIdxs.has(i)) {
-      addPillMarker(item.s, idStr, evLabelFor(item), col, 1000 - i, false, false, evPopupHtml(item.s));
+      addPillMarker(item.s, idStr, evLabelFor(item), col, Math.max(10, 400 - i), false, false, evPopupHtml(item.s));
     } else {
       dotFeatures.push({
         type: "Feature",
@@ -1145,7 +1150,7 @@ function initSearch() {
             : `${s.max_kw} kW`;
         return `
           <button type="button" class="search-item" data-id="${escapeHtml(s.code || s.id)}">
-            <span><strong>${escapeHtml(s.name)}</strong><span class="search-item-sub">${escapeHtml(s.sa2_name || s.lga_name || "")} · ${escapeHtml(s.brand || s.op || "")}</span></span>
+            <span><strong>${escapeHtml(s.name)}</strong><span class="search-item-sub">${escapeHtml(s.sa2_name || s.lga_name || "")} · ${escapeHtml(cleanBrand(s.brand) || s.op || "")}</span></span>
             <span class="mono" style="font-weight:700">${escapeHtml(right)}</span>
           </button>`;
       })
@@ -1311,6 +1316,17 @@ async function init() {
 
   map.on("moveend", scheduleRender);
   map.on("zoomend", scheduleRender);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const searchRes = document.getElementById("station-search-results");
+    if (searchRes) searchRes.hidden = true;
+    closeHoverPopup();
+    if (activePopup) {
+      activePopup.remove();
+      activePopup = null;
+    }
+  });
 
   document.addEventListener("click", (e) => {
     const link = e.target.closest('.dir-link[data-ios-maps="1"]');

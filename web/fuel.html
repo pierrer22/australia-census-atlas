@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
-  <link rel="stylesheet" href="fuel.css?v=11" />
+  <link rel="stylesheet" href="fuel.css?v=12" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="" defer></script>
-  <script src="fuel.js?v=29" defer></script>
+  <script src="fuel.js?v=30" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -23,15 +23,12 @@
         </div>
       </div>
 
-      <div class="nav-controls">
-        <div class="mode-switch" id="mode-switch" role="tablist" aria-label="Finder mode">
-          <button type="button" class="mode-btn active" data-mode="fuel" role="tab" aria-selected="true">Fuel Prices</button>
-          <button type="button" class="mode-btn" data-mode="ev" role="tab" aria-selected="false">EV Fast Charging</button>
-        </div>
-        <nav class="sub-tabs" id="sub-tabs" aria-label="Fuel or EV filter"></nav>
+      <div class="mode-switch" id="mode-switch" role="tablist" aria-label="Finder mode">
+        <button type="button" class="mode-btn active" data-mode="fuel" role="tab" aria-selected="true">Fuel Prices</button>
+        <button type="button" class="mode-btn" data-mode="ev" role="tab" aria-selected="false">EV Fast Charging</button>
       </div>
 
-      <div class="topbar-right">
+      <div class="search-group">
         <div class="search-wrap">
           <input
             id="station-search"
@@ -43,9 +40,14 @@
           <div id="station-search-results" class="search-results" hidden></div>
         </div>
         <button id="locate-btn" class="action-btn" type="button" title="Center map on your GPS location">Near Me</button>
+      </div>
+
+      <div class="topbar-utility">
         <button id="theme-toggle" class="action-btn" type="button" aria-label="Toggle dark mode">Dark</button>
         <a href="index.html" class="pill-link" title="Back to Australia Census &amp; Election Atlas">← Census Atlas</a>
       </div>
+
+      <nav class="sub-tabs" id="sub-tabs" aria-label="Fuel or EV filter"></nav>
     </header>
 
     <main class="workspace">

@@ -7,9 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
-  <script src="app.js?v=33" defer></script>
+  <script src="app.js?v=34" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -29,17 +29,17 @@
         <nav class="metric-tabs" id="metric-tabs" aria-label="Census and election metrics"></nav>
       </div>
 
-      <div class="topbar-right">
-        <div class="search-wrap">
-          <input
-            id="region-search"
-            type="search"
-            placeholder="Search region..."
-            autocomplete="off"
-            aria-label="Search region"
-          />
-          <div id="search-results" class="search-results" hidden></div>
-        </div>
+      <div class="search-wrap">
+        <input
+          id="region-search"
+          type="search"
+          placeholder="Search region..."
+          autocomplete="off"
+          aria-label="Search region"
+        />
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      <div class="topbar-actions">
         <a href="fuel.html" class="theme-btn" style="text-decoration:none" title="Open standalone street-level Fuel &amp; EV Finder">Fuel &amp; EV ↗</a>
         <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle dark mode">Dark</button>
       </div>
@@ -157,7 +157,7 @@
         </section>
 
         <section class="panel-section">
-          <h3>Compared with Australia</h3>
+          <h3 id="compare-heading">Compared with Australia</h3>
           <div class="compare-list" id="compare-list"></div>
         </section>
 

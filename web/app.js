@@ -1167,9 +1167,13 @@ function largestPolygonGeo(feature) {
   return feature;
 }
 
+function cleanBrand(raw) {
+  return String(raw || "").replace(/\s+logo$/i, "").trim();
+}
+
 function shortLabelName(name) {
   return name
-    .replace(/\s*\([^)]*\)$/, "")
+    .replace(/\s*\((?:NSW|Vic\.?|Qld|SA|WA|Tas\.?|NT|ACT)\)$/i, "")
     .replace(/^(Sydney|Melbourne|Brisbane|Perth|Adelaide)\s*-\s*/i, "")
     .trim();
 }
@@ -1925,7 +1929,10 @@ function renderDossier() {
     : `${aus.pop.toLocaleString()} people · ${layerCfg.desc}`;
 
   const m = state.metric;
-  document.getElementById("hero-kpi-label").textContent = m.label;
+  const labelEl = document.getElementById("hero-kpi-label");
+  labelEl.innerHTML = m.unit
+    ? `<span>${escapeHtml(m.label)}</span><span class="hero-kpi-unit mono">${escapeHtml(m.unit)}</span>`
+    : escapeHtml(m.label);
   if (feat) {
     document.getElementById("hero-kpi-value").textContent = p[m.key] != null ? m.format(p[m.key]) : "N/A";
   } else if (isFuelMetric(m)) {
@@ -2032,10 +2039,23 @@ function renderDossier() {
     { label: "Median Age", val: p.median_age, aus: aus.median_age, fmt: (v) => `${v} yrs` },
   ];
 
+  const isNational = !feat && !quickProfile;
+  const compareHeading = document.getElementById("compare-heading");
+  if (compareHeading) compareHeading.textContent = isNational ? "National Benchmarks" : "Compared with Australia";
+
   document.getElementById("compare-list").innerHTML = comparisons
     .map((c) => {
       if (c.val == null) {
         return `<div class="compare-row"><div class="compare-top"><span class="label">${c.label}</span><span class="mono" style="color:var(--muted)">N/A (post-2021 seat)</span></div></div>`;
+      }
+      if (isNational) {
+        return `
+        <div class="compare-row">
+          <div class="compare-top">
+            <span class="label">${c.label}</span>
+            <span class="mono"><strong>${c.fmt(c.val)}</strong></span>
+          </div>
+        </div>`;
       }
       const maxRef = Math.max(c.val, c.aus) * 1.15;
       const pct = Math.min(100, (c.val / maxRef) * 100);
@@ -3281,7 +3301,7 @@ function handleFuelHover(event, d) {
 
   tip.innerHTML = `
     <div class="tooltip-title">${escapeHtml(d.name)}</div>
-    <div class="tooltip-meta">${escapeHtml(d.brand || "Fuel")} · ${escapeHtml(d.lga_name || "Australia")}</div>
+    <div class="tooltip-meta">${escapeHtml(cleanBrand(d.brand) || "Fuel")} · ${escapeHtml(d.lga_name || "Australia")}</div>
     <div class="tooltip-val" style="color:${fuelColor(price, st)}">${price != null ? price.toFixed(1) + "¢/L" + escapeHtml(fuelSuffix) : "N/A"} <span style="opacity:0.8;font-weight:400">${escapeHtml(diffStr)}</span></div>
     <div class="tooltip-details">
       <div style="opacity:0.8;margin-bottom:3px">${escapeHtml(d.addr)}</div>
@@ -3314,7 +3334,7 @@ function renderFuelDetailCard(station) {
         <button id="clear-fuel-detail" class="inc-detail-close" type="button" aria-label="Close station detail">×</button>
       </div>
       <div class="inc-item-top">
-        <span>${escapeHtml(station.brand || "Fuel")} · ${escapeHtml(station.lga_name || "Australia")}</span>
+        <span>${escapeHtml(cleanBrand(station.brand) || "Fuel")} · ${escapeHtml(station.lga_name || "Australia")}</span>
         <span class="mono">${escapeHtml(station.upd || "")}</span>
       </div>
       <p class="inc-detail-summary">${escapeHtml(station.addr)}</p>
@@ -3425,7 +3445,7 @@ function renderFuelPanel(feat, p) {
         return `
           <button type="button" class="inc-item${s.code === state.selectedFuelCode ? " active" : ""}" data-fuel-code="${escapeHtml(s.code)}">
             <div class="inc-item-top">
-              <span class="inc-item-left"><span class="inc-chip-dot" style="background:${col}"></span>${escapeHtml(s.brand || "Fuel")} · ${escapeHtml(s.lga_name || "Australia")}</span>
+              <span class="inc-item-left"><span class="inc-chip-dot" style="background:${col}"></span>${escapeHtml(cleanBrand(s.brand) || "Fuel")} · ${escapeHtml(s.lga_name || "Australia")}</span>
               <span class="mono" style="color:${col}"><strong>${entry.price.toFixed(1)}¢${escapeHtml(fuelTag)}</strong></span>
             </div>
             <div class="inc-item-title">${escapeHtml(s.name)}</div>
@@ -3869,5 +3889,13 @@ async function loadRaiData() {
   }
   return state.raiData;
 }
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  const searchRes = document.getElementById("search-results");
+  if (searchRes) searchRes.hidden = true;
+  const tip = document.getElementById("tooltip");
+  if (tip) tip.hidden = true;
+});
 
 window.addEventListener("DOMContentLoaded", init);
