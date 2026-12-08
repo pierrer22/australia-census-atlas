@@ -29,6 +29,7 @@ WA_PRODUCTS = [(1, "U91"), (2, "P95"), (4, "DL"), (5, "LPG"), (6, "P98"), (10, "
 QLD_API_BASE = "https://fppdirectapi-prod.fuelpricesqld.com.au"
 SA_DEFAULT_API_BASE = "https://fppdirectapi-prod.safuelpricinginformation.com.au"
 VIC_PRICES_URL = "https://api.fuel.service.vic.gov.au/open-data/v1/fuel/prices"
+VIC_BRANDS_URL = "https://api.fuel.service.vic.gov.au/open-data/v1/fuel/reference-data/brands"
 FUEL_ORDER = ["E10", "U91", "P95", "P98", "DL", "PDL", "LPG", "E85", "B20"]
 STATE_ORDER = ["NSW", "ACT", "VIC", "QLD", "SA", "WA", "TAS", "NT"]
 LGA_PREFIX_TO_STATE = {
@@ -363,13 +364,27 @@ def fetch_fpp_direct(
 
 def fetch_vic_servo_saver(consumer_id: str, lga_idx: list[dict], sa2_idx: list[dict]) -> list[dict]:
     """Fetch Service Victoria Servo Saver Open Data fuel prices."""
-    try:
-        headers = {
+    def _vic_headers() -> dict[str, str]:
+        return {
             "x-consumer-id": consumer_id,
             "x-transactionid": str(uuid.uuid4()),
             "User-Agent": UA,
         }
-        payload = _fetch_json(VIC_PRICES_URL, headers)
+
+    try:
+        brand_id_map: dict[str, str] = {}
+        try:
+            brands_payload = _fetch_json(VIC_BRANDS_URL, _vic_headers())
+            brand_items = brands_payload.get("brands", []) if isinstance(brands_payload, dict) else brands_payload
+            for b in brand_items or []:
+                bid = str(b.get("id") or "").strip()
+                bname = str(b.get("name") or "").strip()
+                if bid and bname:
+                    brand_id_map[bid] = bname
+        except Exception as exc:
+            print(f"[WARN] VIC Servo Saver brands fetch failed: {exc}")
+
+        payload = _fetch_json(VIC_PRICES_URL, _vic_headers())
         details = payload.get("fuelPriceDetails", []) if isinstance(payload, dict) else payload
         stations_out: list[dict] = []
         for entry in details or []:
@@ -385,8 +400,10 @@ def fetch_vic_servo_saver(consumer_id: str, lga_idx: list[dict], sa2_idx: list[d
                 continue
 
             pmap: dict[str, float] = {}
-            latest_upd = ""
+            latest_upd = str(entry.get("updatedAt") or "").strip()[:10]
             for fp in entry.get("fuelPrices") or entry.get("prices") or []:
+                if fp.get("isAvailable") is False:
+                    continue
                 ftype = normalize_fuel_type(fp.get("fuelType") or fp.get("fuelCode") or "")
                 if not ftype:
                     continue
@@ -399,7 +416,7 @@ def fetch_vic_servo_saver(consumer_id: str, lga_idx: list[dict], sa2_idx: list[d
                 if not (50.0 <= pval <= 600.0):
                     continue
                 pmap[ftype] = round(pval, 1)
-                upd = str(fp.get("updatedAt") or fp.get("lastUpdated") or "").strip()[:10]
+                upd = str(fp.get("updatedAt") or fp.get("lastUpdated") or entry.get("updatedAt") or "").strip()[:10]
                 if upd and upd > latest_upd:
                     latest_upd = upd
             if not pmap:
@@ -412,12 +429,17 @@ def fetch_vic_servo_saver(consumer_id: str, lga_idx: list[dict], sa2_idx: list[d
                 continue
             sa2_code, sa2_name = find_lga(lon_r, lat_r, sa2_idx, ste_name="Victoria")
 
-            brand = str(st.get("brand") or st.get("brandName") or st.get("brandId") or "").strip()
+            bid = str(st.get("brandId") or "").strip()
+            brand = (
+                brand_id_map.get(bid)
+                or str(st.get("brand") or st.get("brandName") or "").strip()
+            )
             name = str(st.get("name") or "").strip()
             addr = str(st.get("address") or "").strip()
+            digest = hashlib.md5(sid.encode("utf-8")).hexdigest()[:8]
 
             stations_out.append({
-                "code": f"VIC-{sid}",
+                "code": f"VIC-{digest}",
                 "brand": brand,
                 "name": name or f"{brand} VIC".strip(),
                 "addr": addr,
